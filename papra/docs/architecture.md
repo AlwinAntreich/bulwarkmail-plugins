@@ -187,16 +187,30 @@ the controls, `DefaultProperties.jsx` the defaults in Settings.
   organisation lacks goes into `missingProperties`, shown in the dialog
   and the toast. A linked document can't be a default; a Papra user
   default is "me".
-- **Dates** are chosen from day, month and year lists (`DateField.jsx`),
-  with Today and Clear. A native date field doesn't work in the plugin's
-  sandboxed frame: Chrome refuses to open its picker from a cross-origin
-  frame (`showPicker()`), and users found the field couldn't be changed in
-  Chrome or Firefox.
-- **Defaults of deleted properties go.** Settings, once every organisation
-  answered, removes defaults whose property no organisation has any more
-  (`stillOffered`) and says so; when one organisation can't be asked,
-  nothing is removed. A save that left a default out checks the same
-  (`pruneDefaults`) and names what it removed in its message.
+- **Dates** are picked from a calendar the plugin draws (`DateField.jsx`):
+  a button with the date opens it; previous/next month, month and year
+  lists (1900 to thirty years ahead, and any year a value has), a grid of
+  day buttons from the kit's `Button` laid out with an inline CSS grid
+  (layout only, no colours), starting on the locale's first weekday
+  (`Intl.Locale` week info, Monday where the browser doesn't say). A click
+  on a day sets the whole date and closes the calendar, so the value is
+  never a part of a date and a default in Settings is written once per
+  pick. Today and Clear beside the button. A native date field doesn't
+  work in the plugin's sandboxed frame: Chrome refuses to open its picker
+  from a cross-origin frame (`showPicker()`), and users found the field
+  couldn't be changed in Chrome or Firefox. The kit's `Icon` has no
+  chevrons, so the month buttons are ‹ and ›.
+- **Defaults of deleted properties go.** One rule, `prunable` in
+  `prefs.js`: given every organisation's answer, the defaults whose property
+  no organisation has any more are removed; nothing is removed when an
+  organisation didn't answer, or when Papra lists no organisation at all (a
+  new key, another server), which says nothing about deleted properties.
+  Settings applies it once its definitions are in and says what went. A
+  save that left a whole default out runs `pruneDefaults` after its own
+  message, without holding it back, and a toast names what was removed; a
+  missing choice option (`Category: Archived`) doesn't trigger it.
+  Settings keeps one client per connection (`useMemo`), so its re-renders
+  don't fetch every organisation's properties again.
 - **Me:** Papra doesn't tell an API key whose it is, and doesn't let it list
   members. The creator of the user's first upload (`createdBy`) is kept as
   `papraUser`; other users come from Papra user values on the latest 100

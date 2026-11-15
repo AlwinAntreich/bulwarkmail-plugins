@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import { fakeApi, proxyResponse } from '../../test-utils/fake-api.mjs';
 import { createBackground, ACTION_SAVE, ACTION_ATTACH, PROGRESS_FROM_BYTES } from '../src/lib/background.js';
@@ -138,8 +138,21 @@ describe('saving an attachment', () => {
     });
     await api.storage.set(DEFAULT_PROPERTIES_KEY, [{ name: 'Owner', value: 'A' }, { name: 'Project', value: 'X' }]);
     await createBackground(api).onAction(click);
-    expect(await api.storage.get(DEFAULT_PROPERTIES_KEY)).toEqual([{ name: 'Owner', value: 'A' }]);
-    expect(toasts(api, 'warning')[0]).toContain('Removed from your defaults, no organisation has them any more: Project');
+    // After the save's own message, not in it.
+    expect(toasts(api, 'warning')[0]).not.toContain('Removed from your defaults');
+    await vi.waitFor(async () => expect(await api.storage.get(DEFAULT_PROPERTIES_KEY)).toEqual([{ name: 'Owner', value: 'A' }]));
+    await vi.waitFor(() => expect(toasts(api, 'info')).toEqual(['Removed from your defaults, no organisation has them any more: Project']));
+  });
+
+  it('asks the organisations only when a whole default was left out', async () => {
+    const api = setup({
+      permissions: [...FULL, 'custom-properties:read'],
+      dialog: () => ({ ...choice, properties: [], missingProperties: ['Category: Archived'] }),
+    });
+    await api.storage.set(DEFAULT_PROPERTIES_KEY, [{ name: 'Category', value: 'Archived' }]);
+    await createBackground(api).onAction(click);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fetched(api).filter((r) => r.includes('custom-properties') || r.endsWith('/api/organizations'))).toEqual([]);
   });
 
   it('says which properties Papra refused', async () => {

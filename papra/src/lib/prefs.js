@@ -102,16 +102,29 @@ export function stillOffered(defaults, propertyNames) {
 }
 
 /**
+ * What to keep of `defaults` given the answers of every organisation
+ * (Promise.allSettled results of propertyDefinitions), or null when nothing
+ * may be removed: an organisation didn't answer, so its properties are
+ * unknown, or there is no organisation at all (a new key, or Papra answering
+ * oddly), which says nothing about deleted properties.
+ * @returns {{ keep: object[], removed: string[] } | null}
+ */
+export function prunable(defaults, settled) {
+  if (!settled.length || settled.some((r) => r.status !== 'fulfilled')) return null;
+  return stillOffered(defaults, settled.flatMap((r) => r.value).map((d) => d.name));
+}
+
+/**
  * Remove the default properties none of the user's organisations has any
- * more (deleted in Papra). Asks every organisation; when one can't be asked,
- * nothing is removed, as its properties are unknown.
+ * more (deleted in Papra). See prunable for when nothing is removed.
  * @returns {Promise<string[]>} the names removed
  */
 export async function pruneDefaults(api, client) {
   const organizations = await client.organizations();
-  const lists = await Promise.all(organizations.map((o) => client.propertyDefinitions(o.id)));
+  const settled = await Promise.allSettled(organizations.map((o) => client.propertyDefinitions(o.id)));
   const { prefs } = await readPrefs(api);
-  const { keep, removed } = stillOffered(prefs.defaultProperties, lists.flat().map((d) => d.name));
-  if (removed.length) await updatePrefs(api, { defaultProperties: keep });
-  return removed;
+  const result = prunable(prefs.defaultProperties, settled);
+  if (!result?.removed.length) return [];
+  await updatePrefs(api, { defaultProperties: result.keep });
+  return result.removed;
 }

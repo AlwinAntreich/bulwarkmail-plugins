@@ -29,7 +29,7 @@ export function buildMultipart(fields, boundary = randomBoundary()) {
     if (value === undefined || value === null) continue;
     let head = `--${boundary}\r\nContent-Disposition: form-data; name="${quote(name)}"`;
     if (typeof value === 'object' && 'data' in value) {
-      head += `; filename="${quote(value.filename || 'document')}"\r\nContent-Type: ${value.type || 'application/octet-stream'}\r\n\r\n`;
+      head += `; filename="${quote(value.filename || 'document')}"\r\nContent-Type: ${String(value.type || 'application/octet-stream').replace(/[\r\n]+/g, ' ')}\r\n\r\n`;
       chunks.push(enc.encode(head), toBytes(value.data), enc.encode('\r\n'));
     } else {
       head += '\r\n\r\n';

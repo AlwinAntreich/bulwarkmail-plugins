@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { fakeApi } from '../../test-utils/fake-api.mjs';
-import { readPrefs, updatePrefs, normalizePrefs, stillOffered, pruneDefaults } from '../src/lib/prefs.js';
+import { readPrefs, updatePrefs, normalizePrefs, stillOffered, prunable, pruneDefaults } from '../src/lib/prefs.js';
 
 /** A fake api whose mail account keeps plugin data (`supported`), starting with `value`. */
 function setup({ supported = true, value = null, setFails = false } = {}) {
@@ -103,9 +103,17 @@ describe('removing defaults no organisation has any more', () => {
       organizations: async () => [{ id: 'a' }, { id: 't' }],
       propertyDefinitions: async (id) => { if (fail && id === 't') throw new Error('unreachable'); return id === 'a' ? [{ name: 'Owner' }] : [{ name: 'Category' }]; },
     });
-    await expect(pruneDefaults(api, client(true))).rejects.toThrow('unreachable');
+    expect(await pruneDefaults(api, client(true))).toEqual([]);
     expect(await api.storage.get('defaultProperties')).toEqual(defaults);
     expect(await pruneDefaults(api, client(false))).toEqual(['Project']);
     expect(await api.storage.get('defaultProperties')).toEqual([defaults[0], defaults[2]]);
+  });
+
+  it('removes nothing when Papra names no organisation', async () => {
+    expect(prunable(defaults, [])).toBeNull();
+    const { api } = setup({ supported: false });
+    await api.storage.set('defaultProperties', defaults);
+    expect(await pruneDefaults(api, { organizations: async () => [], propertyDefinitions: async () => [] })).toEqual([]);
+    expect(await api.storage.get('defaultProperties')).toEqual(defaults);
   });
 });

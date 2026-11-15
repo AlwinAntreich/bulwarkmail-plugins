@@ -202,13 +202,15 @@ describe('SaveDialog: properties', () => {
     ]);
   });
 
-  it('takes a date from day, month and year lists, shown in the user\'s language', async () => {
+  it('takes a date from the calendar, shown in the user\'s language', async () => {
     const { onResult } = await withProps();
     await tab('Properties');
     await add('Due');
-    for (const [list, value] of [['Due: day', '1'], ['Due: month', '12'], ['Due: year', '2026']]) {
+    await press(screen.getByRole('button', { name: 'Due: Pick a date, open the calendar' }));
+    for (const [list, value] of [['Due: month', '12'], ['Due: year', '2026']]) {
       await act(async () => { fireEvent.change(screen.getByLabelText(list), { target: { value } }); });
     }
+    await press(screen.getByRole('button', { name: 'December 1, 2026' }));
     expect(screen.getByText(/· Due: Dec 1, 2026/)).toBeTruthy();
     await press(save());
     expect(result(onResult).properties).toContainEqual({ id: 'p7', name: 'Due', value: '2026-12-01', text: 'Dec 1, 2026' });

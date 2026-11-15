@@ -296,11 +296,12 @@ test.describe('papra plugin', () => {
       // The document belongs to someone else: change the owner for this save.
       await dialog.getByRole('textbox', { name: 'Owner' }).fill('Agata');
       await dialog.getByRole('button', { name: '+ Paid' }).click();
-      // A date from day, month and year lists: a date field's picker doesn't open in the plugin's frame.
+      // A date from the plugin's own calendar: a date field's picker doesn't open in the plugin's frame.
       await dialog.getByRole('button', { name: '+ Due' }).click();
-      await dialog.getByLabel('Due: day').selectOption('1');
+      await dialog.getByRole('button', { name: 'Due: Pick a date, open the calendar' }).click();
       await dialog.getByLabel('Due: month').selectOption('12');
       await dialog.getByLabel('Due: year').selectOption('2026');
+      await dialog.getByRole('button', { name: 'December 1, 2026' }).click();
       await footerButton(page, 'Save').click();
       await expect(toast(page, `Saved ${run}.pdf to Alice in Papra (tags: Bulwark; Category: Private; Due: Dec 1, 2026; Owner: Agata; Paid: yes).`)).toBeVisible({ timeout: 60_000 });
 

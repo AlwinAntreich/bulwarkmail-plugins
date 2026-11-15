@@ -5,7 +5,7 @@ import { errorText } from '../lib/errors.js';
 /** How long after the last change the defaults are saved. */
 export const SAVE_DELAY_MS = 800;
 import { DEFAULT_TYPES, ME } from '../lib/properties.js';
-import { readPrefs, stillOffered, updatePrefs } from '../lib/prefs.js';
+import { prunable, readPrefs, updatePrefs } from '../lib/prefs.js';
 import { ChoicePills, TogglePills } from './PropertyEditor.jsx';
 import { DateField } from './DateField.jsx';
 
@@ -53,7 +53,7 @@ const startValue = (def) => (def.type === 'boolean' ? true : def.type === 'multi
 
 /**
  * "Default properties" in Settings > Papra: property name and value pairs,
- * kept in api.storage. The dialogs fill them in wherever an organisation has
+ * kept with the preferences (prefs.js). The dialogs fill them in wherever an organisation has
  * a property of that name; one it lacks is left out with a notice.
  */
 export function DefaultProperties({ api, client, organizations, t }) {
@@ -62,7 +62,7 @@ export function DefaultProperties({ api, client, organizations, t }) {
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState(null);
   const [removed, setRemoved] = useState([]);
-  const [complete, setComplete] = useState(false);
+  const [settled, setSettled] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,7 +71,7 @@ export function DefaultProperties({ api, client, organizations, t }) {
       .then((all) => {
         if (cancelled) return;
         setLists(all.map((r) => (r.status === 'fulfilled' ? r.value : [])));
-        setComplete(all.every((r) => r.status === 'fulfilled'));
+        setSettled(all);
       });
     return () => { cancelled = true; };
   }, [api, client, organizations]);
@@ -97,14 +97,14 @@ export function DefaultProperties({ api, client, organizations, t }) {
     if (now) flush(); else timer.current = setTimeout(flush, SAVE_DELAY_MS);
   };
   // Defaults for properties no organisation has any more (deleted in Papra)
-  // go, once every organisation answered.
+  // go, once every organisation answered (prefs.js prunable).
   useEffect(() => {
-    if (!defaults || !lists || !complete) return;
-    const result = stillOffered(defaults, lists.flat().map((d) => d.name));
-    if (!result.removed.length) return;
+    if (!defaults || !settled) return;
+    const result = prunable(defaults, settled);
+    if (!result?.removed.length) return;
     setRemoved(result.removed);
     store(result.keep, { now: true });
-  }, [defaults, lists, complete]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [defaults, settled]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!defaults || !lists) return null;
   const defOf = (name) => definitions.find((d) => d.name.toLowerCase() === name.toLowerCase());
