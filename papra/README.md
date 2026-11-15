@@ -111,7 +111,8 @@ account, so every browser and device you sign in with uses them; this
 needs Stalwart 1.0 or later, and on an older mail server they stay in the
 browser you set them in. The page says which applies. A default property that no organisation has any more,
 because it was deleted in Papra, is removed from your defaults, and you are
-told.
+told; nothing is removed while an organisation doesn't answer or Papra lists
+none.
 
 Open an attachment's menu in a message and choose **Save to Papra**. On
 **Where and tags**, pick the organisation and the tags: the admin's
@@ -122,9 +123,10 @@ defaults already filled in: change a value right there for this document
 (the birth certificate you upload is Agata's, so she is the owner), or
 **Remove** it. Under **Add property**, the organisation's other properties
 are pills; a click adds a row with a field for its type. Choices are pills
-too: click one to pick it, click it again to unpick it. A date is chosen from day, month
-and year lists (or Today): a browser's own date picker doesn't open inside
-Bulwark's plugin frame. A line under both tabs says what Papra will get,
+too: click one to pick it, click it again to unpick it. A date is picked from a calendar:
+click the date to open it, move by month or jump with the month and year
+lists, click a day (or Today). A browser's own date picker doesn't open
+inside Bulwark's plugin frame, so the plugin draws its own. A line under both tabs says what Papra will get,
 dates in your language. After saving, the message has an **Open in Papra**
 button that opens the new document in Papra, to change it there. The plugin creates no
 tags, properties or options: a default the organisation doesn't have is

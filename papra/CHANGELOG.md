@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Changed
+- Dates are picked from a calendar: click the date, move by month or choose month and year, click a day. Years from 1900 to thirty years ahead.
+- After a save, checking for deleted default properties no longer holds back the message, and runs only when a whole default was left out.
+
+### Fixed
+- Default properties were all removed when Papra listed no organisation, for example with a new key or after the admin changed the server; now nothing is removed then.
+- Settings fetched every organisation's properties again on each change on the page.
+- A date default was written to the mail account several times while it was being picked, with an empty date in between.
+
 ## 0.1.4 (2026-11-12)
 
 ### Added
