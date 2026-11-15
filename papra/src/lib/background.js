@@ -106,11 +106,16 @@ export function createBackground(api) {
       // The upload's creator is the user's own Papra account: "me" in a Papra user property.
       const creator = result.document?.createdBy;
       if (creator && creator !== prefs.papraUser?.id) await updatePrefs(api, { papraUser: { id: creator } }).catch(() => {});
-      // A default the organisation lacks may be gone from Papra altogether.
-      const removed = choice.missingProperties?.length
-        ? await pruneDefaults(api, clientFor(api, connection)).catch(() => [])
-        : [];
-      await report(attachment, choice, result, connection.server, removed);
+      await report(attachment, choice, result, connection.server);
+      // A default the organisation lacks may be gone from Papra altogether;
+      // checked after the message, so asking every organisation doesn't hold
+      // it back. Only for a whole default left out, not a missing choice.
+      const names = new Set((prefs.defaultProperties || []).map((d) => d.name));
+      if (choice.missingProperties?.some((m) => names.has(m))) {
+        void pruneDefaults(api, clientFor(api, connection)).then((removed) => {
+          if (removed.length) api.toast.info(t('done.defaults_removed', { properties: removed.join(', ') }));
+        }, () => {});
+      }
       return result;
     } catch (err) {
       const e = toPapraError(err);
@@ -121,17 +126,12 @@ export function createBackground(api) {
   }
 
   /**
-   * One toast per save, so a warning isn't dropped by the host's toast
-   * budget. It names the tags the document got, so a skipped default tag
-   * doesn't read as "saved without tags".
-   */
-  /**
    * One message per save, so a warning isn't dropped by the host's toast
    * budget, with a link to the new document in Papra to change it there.
    * The link needs a notification (a toast takes none); where the host
    * refuses one, a plain toast.
    */
-  async function report(attachment, choice, { document, tagged = [], tagError, propertiesSet = [], propertyErrors = [] }, server, removed = []) {
+  async function report(attachment, choice, { document, tagged = [], tagError, propertiesSet = [], propertyErrors = [] }, server) {
     const ids = choice.tagIds || [];
     const names = tagged.map((id) => choice.tagNames?.[ids.indexOf(id)]).filter(Boolean);
     const shown = (choice.properties || []).filter((p) => propertiesSet.includes(p.name)).map((p) => `${p.name}: ${p.text}`);
@@ -141,7 +141,6 @@ export function createBackground(api) {
     if (tagError) notes.push(t('done.tag_failed', { error: errorText(t, tagError) }));
     else if (choice.missingDefaults?.length) notes.push(t('done.missing_defaults', { ...vars, tags: choice.missingDefaults.join(', ') }));
     if (choice.missingProperties?.length) notes.push(t('done.missing_properties', { ...vars, properties: choice.missingProperties.join(', ') }));
-    if (removed.length) notes.push(t('done.defaults_removed', { properties: removed.join(', ') }));
     if (propertyErrors.length) notes.push(t('done.property_failed', { properties: propertyErrors.map((p) => p.name).join(', '), error: errorText(t, propertyErrors[0].error) }));
     const saved = details ? t('done.saved_details', vars) : t('done.saved', vars);
     const text = notes.length ? `${saved} ${notes.join(' ')}` : saved;
