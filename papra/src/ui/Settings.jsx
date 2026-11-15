@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Field, Loading, Section, Select, Stack, Text } from '@plugin-host/ui';
 import { getApi } from './host.js';
 import { CREDENTIAL, clientFor, connect, keyAbilities, resolveConnection } from '../lib/connection.js';
@@ -24,6 +24,8 @@ export function Settings({ api = getApi() }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [synced, setSynced] = useState(false);
+  // One client per connection: DefaultProperties reloads when it changes.
+  const client = useMemo(() => (connection?.state === 'connected' ? clientFor(api, connection) : null), [api, connection]);
 
   const load = useCallback(async () => {
     setError(null);
@@ -36,10 +38,10 @@ export function Settings({ api = getApi() }) {
     setSynced(inAccount);
     if (next.state !== 'connected') return;
     try {
-      const client = clientFor(api, next);
-      const current = await client.currentKey();
+      const loader = clientFor(api, next);
+      const current = await loader.currentKey();
       setKey({ name: current.name, ...keyAbilities(current.permissions) });
-      setOrganizations(await client.organizations());
+      setOrganizations(await loader.organizations());
     } catch (err) {
       setError(err);
     }
@@ -129,7 +131,7 @@ export function Settings({ api = getApi() }) {
       )}
       {connection.state === 'connected' && key?.canSetProperties && organizations && organizations.length > 0 && (
         <Section title={t('settings.default_properties')} description={t('settings.default_properties_hint')}>
-          <DefaultProperties api={api} client={clientFor(api, connection)} organizations={organizations} t={t} />
+          <DefaultProperties api={api} client={client} organizations={organizations} t={t} />
         </Section>
       )}
     </Stack>
