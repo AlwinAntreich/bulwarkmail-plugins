@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.5 (2026-11-15)
+
 ### Changed
 - Dates are picked from a calendar: click the date, move by month or choose month and year, click a day. Years from 1900 to thirty years ahead.
 - After a save, checking for deleted default properties no longer holds back the message, and runs only when a whole default was left out.
