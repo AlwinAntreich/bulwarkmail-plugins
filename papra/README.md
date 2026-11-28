@@ -150,6 +150,13 @@ search on.
 Each result shows its tags. Documents over 25 MB can't be attached this
 way.
 
+Some senders label a PDF as `application/octet-stream` ("some file").
+Papra keeps the type it is given, so such a file couldn't be shown or
+read. From 0.1.6 the plugin sends the file's real type, from its content
+or its name. To fix a document saved this way before: delete it in Papra,
+remove it from Papra's trash too (saving again would restore the old copy
+from the trash, wrong type included), then save the attachment again.
+
 ## Permissions
 
 | Permission | Why |
