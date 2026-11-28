@@ -39,6 +39,7 @@ describes the implementation and changes with it.
 | `src/lib/connection.js` | the admin's server, the user's key, the server check and the key's permissions |
 | `src/lib/errors.js` | Papra and proxy failures as message keys (`error.*`) |
 | `src/lib/multipart.js` | the upload body (copied from `paperless/`) |
+| `src/lib/mime.js` | a file's real type when the mail gives a generic one |
 | `test/*.test.mjs` | unit tests; `save-dialog.test.mjs` renders the dialog in jsdom; `locales.test.mjs` checks every key the code uses has an English and German string |
 | `e2e/papra.spec.mjs`, `e2e/send_mail.py` | end-to-end tests against `test-env/` and a webmail |
 | `README.md` | setup for admins and users |
@@ -135,11 +136,24 @@ attachment menu ── onAction (background.js)
   │     organisation's tags, the admin's default tags ticked and fixed,
   │     missing ones named; onResult { organizationId, tagIds, missingDefaults }
   ├─► saveAttachment                                          (save.js)
-  │     email.getAttachment (≤ 25 MB) → client.upload → client.tagDocument per tag
+  │     email.getAttachment (≤ 25 MB) → fileType (mime.js) → client.upload → client.tagDocument per tag
   │     from 1 MB a spinner toast (toast.progress) until it ends
   └─► one toast: saved / saved without some tags / tagging failed / already in Papra
 ```
 
+- **The type Papra gets is the file's real one.** Some senders (invoicing
+  systems, some mail clients) label a PDF `application/octet-stream`.
+  Papra keeps whatever type the upload names and doesn't look at the
+  content, so such a PDF could neither be shown nor read (no text, no
+  search, no tagging rules on its content). `save.js` takes the first
+  specific type of the read attachment and the menu click; when both are
+  generic (`application/octet-stream`, `application/x-download`, ...),
+  `fileType` reads the first bytes (PDF anywhere in the first 1024 bytes,
+  PNG, JPEG, GIF, TIFF, WebP), then the file name's extension, else keeps
+  the generic type. A specific type is never overridden. A document saved
+  with the wrong type before can't be fixed by saving again while it is in
+  Papra's trash: Papra then restores the trashed document, old type
+  included (tested on 26.7.1); it has to be removed from the trash first.
 - **The result links the document.** After a save the message is a
   notification (`api.notifications.show`, `ui:notifications`) with the
   action **Open in Papra** → `<server>/organizations/:org/documents/:doc`,
