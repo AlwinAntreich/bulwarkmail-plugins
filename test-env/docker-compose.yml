@@ -97,7 +97,10 @@ services:
     image: ghcr.io/papra-hq/papra:26.7.1-rootless
     container_name: bpt-papra
     ports:
-      - "18012:1221"
+      # IPv4 only: Papra listens on IPv4 inside the container, and with pasta
+      # forwarding [::1] too, "localhost" got a reset instead of a refusal
+      # and the webmail's fetch didn't fall back to 127.0.0.1.
+      - "127.0.0.1:18012:1221"
     volumes:
       # SQLite database and document files.
       - papra-data:/app/app-data
