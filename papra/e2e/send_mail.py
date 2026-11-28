@@ -43,6 +43,7 @@ def main():
     ap.add_argument('--pdf-text', required=True)
     ap.add_argument('--pdf-name', default='invoice.pdf')
     ap.add_argument('--save-pdf', help='also write the PDF here')
+    ap.add_argument('--octet-stream', action='store_true', help='label the PDF application/octet-stream, as some senders do')
     ap.add_argument('--to', default='alice@example.org')
     ap.add_argument('--user', default='alice@example.org')
     ap.add_argument('--password', default='test-pass-123')
@@ -61,7 +62,8 @@ def main():
     if args.save_pdf:
         with open(args.save_pdf, 'wb') as f:
             f.write(pdf)
-    msg.add_attachment(pdf, maintype='application', subtype='pdf', filename=args.pdf_name)
+    subtype = 'octet-stream' if args.octet_stream else 'pdf'
+    msg.add_attachment(pdf, maintype='application', subtype=subtype, filename=args.pdf_name)
 
     with smtplib.SMTP(args.host, args.port, timeout=30) as smtp:
         smtp.ehlo()

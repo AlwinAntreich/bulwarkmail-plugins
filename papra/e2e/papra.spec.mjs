@@ -41,9 +41,9 @@ async function findDocs(organization, text) {
 }
 
 /** Mail alice a message with a PDF unique to this run. */
-function sendMail(subject, pdfName) {
+function sendMail(subject, pdfName, { octetStream = false } = {}) {
   execFileSync(process.env.PYTHON || 'python3', [path.join(HERE, 'send_mail.py'), '--from', 'ACME Hosting <billing@acme-hosting.example>',
-    '--subject', subject, '--pdf-text', `${subject} ${Date.now()}`, '--pdf-name', pdfName], { stdio: 'pipe' });
+    '--subject', subject, '--pdf-text', `${subject} ${Date.now()}`, '--pdf-name', pdfName, ...(octetStream ? ['--octet-stream'] : [])], { stdio: 'pipe' });
 }
 
 /** Open a message by subject, reloading once if push hasn't brought it yet. */
@@ -201,7 +201,8 @@ test.describe('papra plugin', () => {
 
   test('saves untagged with a key that can\'t tag, and says so in the dialog', async ({ page }) => {
     const run = `Papra e2e notags ${Date.now()}`;
-    sendMail(run, `${run}.pdf`);
+    // Sent as application/octet-stream, as some invoicing systems do: Papra still gets a PDF.
+    sendMail(run, `${run}.pdf`, { octetStream: true });
     await preparePage(page);
     await signIn(page);
     await waitForPlugin(page, PLUGIN);
@@ -217,6 +218,7 @@ test.describe('papra plugin', () => {
       await expect(toast(page, `Saved ${run}.pdf to Alice in Papra.`)).toBeVisible({ timeout: 60_000 });
       const [doc] = await findDocs('Alice', run);
       expect(doc.tags).toEqual([]);
+      expect(doc.mimeType).toBe('application/pdf');
     } finally {
       for (const doc of await findDocs('Alice', run).catch(() => [])) await deleteDoc('Alice', doc.id).catch(() => {});
       await disconnect(page).catch(() => {});
