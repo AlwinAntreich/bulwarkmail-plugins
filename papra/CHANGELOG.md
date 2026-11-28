@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.6 (2026-11-28)
+
 ### Fixed
 - A PDF the sender labelled application/octet-stream was saved to Papra as an unknown file that Papra couldn't show or read. The plugin now sends the file's real type, from its content (PDF and common images) or its name. To fix a document saved that way: delete it in Papra, remove it from Papra's trash (otherwise saving again restores the old copy with the wrong type), then save it again.
 
