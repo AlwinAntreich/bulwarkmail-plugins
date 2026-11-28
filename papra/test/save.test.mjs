@@ -36,6 +36,18 @@ describe('saveAttachment', () => {
     expect(client.calls).toEqual([['upload', 'org_a', 'invoice.pdf', 'application/pdf'], ['tag', 'org_a', 'doc_1', 't1'], ['tag', 'org_a', 'doc_1', 't2']]);
   });
 
+  it('uploads a PDF the mail calls application/octet-stream as a PDF', async () => {
+    const generic = { ...pdf, name: 'Rechnung 2026-11', type: 'application/octet-stream' };
+    const api = fakeApi({ handlers: { 'email.getAttachment': () => generic } });
+    const client = fakeClient();
+    await saveAttachment({ api, client, attachment: { ...attachment, type: 'application/octet-stream' }, organizationId: 'org_a' });
+    expect(client.calls[0]).toEqual(['upload', 'org_a', 'Rechnung 2026-11', 'application/pdf']);
+    // The click's specific type wins over a generic one from the read.
+    const second = fakeClient();
+    await saveAttachment({ api, client: second, attachment: { ...attachment, type: 'image/png' }, organizationId: 'org_a' });
+    expect(second.calls[0][3]).toBe('image/png');
+  });
+
   it('sets each property after the tags, and tries the rest when Papra refuses one', async () => {
     const api = fakeApi({ handlers: { 'email.getAttachment': () => pdf } });
     const client = fakeClient({ property: (id) => { if (id === 'p2') throw new PapraError('error.rejected', { detail: 'invalid' }, 400); } });

@@ -3,6 +3,7 @@
 // upload takes neither).
 
 import { PapraError, toPapraError } from './errors.js';
+import { fileType, isGeneric } from './mime.js';
 
 /** api.email.getAttachment reads at most this much. */
 export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
@@ -35,11 +36,12 @@ export async function saveAttachment({ api, client, attachment, organizationId, 
   } catch (err) {
     throw toPapraError(err);
   }
-  const document = await client.upload(organizationId, {
-    data: file.data,
-    name: file.name || attachment.name,
-    type: file.type || attachment.type,
-  });
+  const name = file.name || attachment.name;
+  // A PDF labelled application/octet-stream by the sender would stay
+  // unviewable and unread in Papra: the content decides (mime.js).
+  const given = [file.type, attachment.type].find((t) => t && !isGeneric(t)) || file.type || attachment.type;
+  const type = fileType({ type: given, name, data: file.data });
+  const document = await client.upload(organizationId, { data: file.data, name, type });
   const tagged = [];
   let tagError = null;
   for (const tagId of tagIds) {
